@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
-    <title>まどっち風マルチビューア</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3QgeD0iNCIgeT0iNiIgd2lkdGg9IjU2IiBoZWlnaHQ9IjQyIiByeD0iNiIgZmlsbD0iIzkxNDZGRiIvPgogIDxyZWN0IHg9IjEwIiB5PSIxMiIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI0Y0RjBGRiIvPgogIDxyZWN0IHg9IjM0IiB5PSIxMiIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI0Q5Q0NGRiIvPgogIDxyZWN0IHg9IjEwIiB5PSIyOSIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI0Q5Q0NGRiIvPgogIDxyZWN0IHg9IjM0IiB5PSIyOSIgd2lkdGg9IjIwIiBoZWlnaHQ9IjEzIiByeD0iMiIgZmlsbD0iI0Y0RjBGRiIvPgogIDxyZWN0IHg9IjI5IiB5PSI0OCIgd2lkdGg9IjYiIGhlaWdodD0iNSIgZmlsbD0iIzkxNDZGRiIvPgogIDxyZWN0IHg9IjIwIiB5PSI1MyIgd2lkdGg9IjI0IiBoZWlnaHQ9IjQiIHJ4PSIyIiBmaWxsPSIjOTE0NkZGIi8+Cjwvc3ZnPgo=" />
+    <title>まどっち</title>
     <style>
       :root {
         --bg: #f2f2f4;
@@ -324,7 +324,7 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v15</span>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v16</span>
         <span class="spacer"></span>
         <label class="tlabel" for="sinkSel">音声出力先</label>
         <select id="sinkSel"><option value="">既定のデバイス</option></select>
@@ -1357,7 +1357,7 @@
           '  "manifest_version": 3,',
           '  "name": "まどっち音声ブリッジ",',
           '  "version": "1.4.0",',
-          '  "description": "まどっち風マルチビューアのタブ音声を、選んだ出力デバイスで再生し直す拡張機能",',
+          '  "description": "まどっちのタブ音声を、選んだ出力デバイスで再生し直す拡張機能",',
           '  "permissions": ["tabCapture", "offscreen", "tabs", "activeTab"],',
           '  "host_permissions": ["*://*/*"],',
           '  "background": { "service_worker": "background.js" },',
@@ -1870,7 +1870,7 @@
         EXT_FILES["README.md"] = [
           '# まどっち音声ブリッジ',
           '',
-          'まどっち風マルチビューアのタブ音声を、選んだ出力デバイスで再生し直す Chrome 拡張機能です。',
+          'まどっちのタブ音声を、選んだ出力デバイスで再生し直す Chrome 拡張機能です。',
           '',
           '## 入れ方',
           '',
