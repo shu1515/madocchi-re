@@ -402,7 +402,7 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v18</span>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v19</span>
         <span class="spacer"></span>
         <label class="tlabel" for="sinkSel">音声出力先</label>
         <select id="sinkSel"><option value="">既定のデバイス</option></select>
@@ -1139,14 +1139,38 @@
         }
         document.addEventListener("mousemove", peekUI);
         document.addEventListener("pointerdown", peekUI);
+        /* プレイヤー（Twitch埋め込み）をクリックするとキーボードフォーカスが
+           iframe の中へ移り、以降のキー入力はすべて埋め込み側へ届いて、
+           ページ側のショートカット（1キー・矢印キー）が一切効かなくなる。
+           プレイヤーがフォーカスを取ったら即座にページ側へ戻し、ショート
+           カットが常に効くようにする。クリック自体（ミュート解除など）は
+           ポインター操作なので影響しない。チャット欄の iframe は文字入力に
+           使うため戻さない */
+        window.addEventListener("blur", function () {
+          var ae = document.activeElement;
+          if (!ae || ae.tagName !== "IFRAME" || !ae.classList.contains("player")) return;
+          setTimeout(function () {
+            if (document.activeElement !== ae) return;
+            stage.tabIndex = -1;
+            stage.focus({ preventScroll: true });
+            if (document.activeElement === ae) ae.blur();
+          }, 0);
+        });
         document.addEventListener("keydown", function (e) {
           if (e.key === "Escape" && state.theater && !document.fullscreenElement) setTheater(false, true);
-          /* 「1」キーでハイパーシアターを ON/OFF。入力欄・選択欄にフォーカスが
-             あるときと、修飾キーとの併用時（ブラウザのショートカット）は除く */
-          if (e.key === "1" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            var tag1 = (e.target && e.target.tagName) || "";
-            var editable1 = !!(e.target && e.target.isContentEditable);
-            if (tag1 !== "INPUT" && tag1 !== "TEXTAREA" && tag1 !== "SELECT" && !editable1) {
+          /* 「1」キーでハイパーシアターを ON/OFF。判定は e.key だけに頼らない：
+             日本語IMEがONだと e.key が全角の「１」になったり、変換中は
+             "Process" になったりして e.key === "1" では一致せず「押しても
+             変わらない」になるため、物理キー位置の e.code（Digit1／Numpad1）
+             を主判定にする。入力欄・選択欄にフォーカスがあるときと、修飾キー
+             との併用時（ブラウザのショートカット）は除く */
+          var oneKey = e.code === "Digit1" || e.code === "Numpad1" || e.key === "1" || e.key === "１";
+          if (oneKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+            var t1 = e.target;
+            var tag1 = (t1 && t1.tagName) || "";
+            var editable1 = !!(t1 && t1.isContentEditable);
+            var range1 = tag1 === "INPUT" && t1.type === "range";
+            if ((tag1 !== "INPUT" || range1) && tag1 !== "TEXTAREA" && tag1 !== "SELECT" && !editable1) {
               e.preventDefault();
               setTheater(!state.theater, false);
               return;
