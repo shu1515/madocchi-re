@@ -291,6 +291,24 @@
         body.theater #theaterExit { top: auto; bottom: 14px; }
       }
 
+      /* 窓の交換：交換元として選ばれている窓の強調と、操作案内バー。
+         .win.active / body.theater .win.active より後ろに置き、シアター中でも
+         交換元の枠がアクティブ表示より優先されるようにする */
+      .win.swap-source { box-shadow: inset 0 0 0 3px var(--warn); }
+      body.theater .win.swap-source { box-shadow: inset 0 0 0 3px var(--warn); }
+      body.swap-arming .swap-btn { border-color: var(--warn); }
+      #theaterSwapWrap { display: inline-flex; align-items: center; gap: 10px; }
+      #swapHint {
+        position: fixed; left: 50%; bottom: 18px; z-index: 70;
+        transform: translateX(-50%) translateY(10px);
+        max-width: calc(100vw - 24px); text-align: center;
+        background: rgba(14, 14, 16, .9); color: #fff;
+        border: 1px solid var(--warn); border-radius: 10px;
+        padding: 9px 16px; font-size: 13px; font-weight: 600; line-height: 1.5;
+        opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+      }
+      #swapHint.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
       .win:fullscreen { background: #000; }
       .win:fullscreen .win-head { display: none; }
 
@@ -378,7 +396,7 @@
       .ext-files button { min-height: 32px; font-size: 12px; }
       .err { border-color: var(--live) !important; }
       @media (prefers-reduced-motion: reduce) {
-        .center-chat, #theaterExit, #theaterBar, .ext-details summary::before,
+        .center-chat, #theaterExit, #theaterBar, #swapHint, .ext-details summary::before,
         .note-details summary::before, .splitter::after, .splitter::before, button { transition: none; }
         button:active { transform: none; }
       }
@@ -402,7 +420,7 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v19</span>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v20</span>
         <span class="spacer"></span>
         <label class="tlabel" for="sinkSel">音声出力先</label>
         <select id="sinkSel"><option value="">既定のデバイス</option></select>
@@ -481,9 +499,14 @@
         <button type="button" data-count="3">3</button>
         <button type="button" data-count="4">4</button>
       </div>
-      <span class="hint">境界ドラッグで分割を調整 ／ ダブルクリックで均等に戻す ／ 1キーで終了</span>
+      <span id="theaterSwapWrap">
+        <span class="tlabel">窓の交換</span>
+        <span class="seg" id="theaterSwapSeg" role="group" aria-label="窓の交換（シアター中）"></span>
+      </span>
+      <span class="hint">境界ドラッグで分割を調整 ／ 窓の交換は番号を順に2つ押す ／ 1キーで終了</span>
     </div>
     <button type="button" id="theaterExit">シアターを終了</button>
+    <div id="swapHint" role="status" aria-live="polite"></div>
     <audio id="testAudio" preload="auto" style="display:none"></audio>
 
     <script>
@@ -531,6 +554,7 @@
         var ICON_DM = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>';
         var ICON_FS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
         var ICON_EXT = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+        var ICON_SWAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3L3 7l4 4"/><path d="M3 7h13"/><path d="M17 13l4 4-4 4"/><path d="M21 17H8"/></svg>';
         var ICON_MONITOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10.5 8.2v4.6L14.8 10.5z" fill="currentColor" stroke="none"/></svg>';
 
         var state = {
@@ -538,6 +562,7 @@
           col: 0.5,
           row: 0.5,
           active: 0,
+          order: [0, 1, 2, 3],
           theater: false,
           dmSpeed: 170,
           sinkId: "",
@@ -573,6 +598,14 @@
           if (typeof saved.col === "number" && saved.col >= 0.15 && saved.col <= 0.85) state.col = saved.col;
           if (typeof saved.row === "number" && saved.row >= 0.15 && saved.row <= 0.85) state.row = saved.row;
           if (typeof saved.dmSpeed === "number" && saved.dmSpeed >= 60 && saved.dmSpeed <= 340) state.dmSpeed = saved.dmSpeed;
+          if (Array.isArray(saved.order)) {
+            var ordSeen = {}, ordOk = true, ordVals = [];
+            saved.order.forEach(function (v) {
+              if (typeof v !== "number" || v < 0 || v > 3 || Math.floor(v) !== v || ordSeen[v]) ordOk = false;
+              else { ordSeen[v] = true; ordVals.push(v); }
+            });
+            if (ordOk && ordVals.length === 4) state.order = ordVals;
+          }
           if (typeof saved.active === "number" && saved.active >= 0 && saved.active <= 3) state.active = Math.floor(saved.active);
           if (Array.isArray(saved.channels)) savedChannels = saved.channels;
           if (Array.isArray(saved.chats)) savedChats = saved.chats;
@@ -590,7 +623,8 @@
               row: state.row,
               dmSpeed: state.dmSpeed,
               chats: wins.map(function (w) { return !!w.chat; }),
-              danmakus: wins.map(function (w) { return !!w.danmaku; })
+              danmakus: wins.map(function (w) { return !!w.danmaku; }),
+              order: state.order.slice()
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           } catch (e) {}
@@ -612,6 +646,7 @@
               '<button type="button" class="load-btn">表示</button>' +
               '<button type="button" class="icon-btn dm-btn" aria-pressed="false" title="この窓の弾幕 ON/OFF">' + ICON_DM + '</button>' +
               '<button type="button" class="icon-btn chat-btn" aria-pressed="true" title="チャット欄を開閉">' + ICON_CHAT + '</button>' +
+              '<button type="button" class="icon-btn swap-btn" aria-pressed="false" title="この窓を別の窓と交換（押してから、交換先の窓の交換ボタンを押す）">' + ICON_SWAP + '</button>' +
               '<button type="button" class="icon-btn fs-btn" title="この窓をフルスクリーン">' + ICON_FS + '</button>' +
               '<a class="icon-btn tw-open" href="#" target="_blank" rel="noopener" title="Twitchで開く（埋め込みがブロックされる場合）" style="display:none">' + ICON_EXT + '</a>' +
             '</div>' +
@@ -643,6 +678,7 @@
               load: el.querySelector(".load-btn"),
               dmBtn: el.querySelector(".dm-btn"),
               chatBtn: el.querySelector(".chat-btn"),
+              swapBtn: el.querySelector(".swap-btn"),
               fsBtn: el.querySelector(".fs-btn"),
               openLink: el.querySelector(".tw-open"),
               playerWrap: el.querySelector(".player-wrap"),
@@ -683,6 +719,7 @@
           w.refs.input.addEventListener("keydown", function (e) { if (e.key === "Enter") setChannel(w, parseChannel(w.refs.input.value), true); });
           w.refs.dmBtn.addEventListener("click", function () { setDanmaku(w, !w.danmaku); });
           w.refs.chatBtn.addEventListener("click", function () { setChat(w, !w.chat); });
+          w.refs.swapBtn.addEventListener("click", function () { onSwapPick(w.i); });
           w.refs.centerChat.addEventListener("click", function () { setChat(w, !w.chat); });
           w.refs.fsBtn.addEventListener("click", function () {
             if (document.fullscreenElement === el) document.exitFullscreen();
@@ -693,6 +730,13 @@
         }
 
         var wins = [buildWindow(0), buildWindow(1), buildWindow(2), buildWindow(3)];
+
+        /* 窓の表示位置（スロット）と中身の対応：state.order[スロット] = 窓番号。
+           窓の交換はこの並びを入れ替えるだけなので、再生中の配信やチャットは
+           読み直されず、位置だけがそのまま入れ替わる。表示中かどうかの判定は
+           窓番号ではなくスロット位置で行う */
+        function slotOf(w) { return state.order.indexOf(w.i); }
+        function winVisible(w) { return slotOf(w) < state.count; }
 
         function setActive(i) {
           state.active = i;
@@ -741,7 +785,7 @@
         }
 
         function renderWindow(w) {
-          var visible = w.i < state.count;
+          var visible = winVisible(w);
           if (!visible) {
             if (w.rendered) {
               var old = w.refs.playerWrap.querySelector("iframe.player");
@@ -804,17 +848,21 @@
             3: [[1, 1, 2, 3], [2, 1, 3, 2], [2, 2, 3, 3]],
             4: [[1, 1, 2, 2], [2, 1, 3, 2], [1, 2, 2, 3], [2, 2, 3, 3]]
           }[n];
-          wins.forEach(function (w, i) {
-            if (i < n) {
+          for (var s = 0; s < wins.length; s++) {
+            var w = wins[state.order[s]];
+            if (s < n) {
               w.el.style.display = "flex";
-              w.el.style.gridColumn = place[i][0] + " / " + place[i][2];
-              w.el.style.gridRow = place[i][1] + " / " + place[i][3];
+              w.el.style.gridColumn = place[s][0] + " / " + place[s][2];
+              w.el.style.gridRow = place[s][1] + " / " + place[s][3];
             } else {
               w.el.style.display = "none";
             }
+            /* 左下の「窓N」ラベルは中身ではなく表示位置の番号に合わせる
+               （交換すると番号は位置に残り、中身だけが入れ替わる） */
+            w.refs.num.textContent = "窓" + (s + 1);
             renderWindow(w);
             syncIRC(w);
-          });
+          }
           positionSplitters();
         }
 
@@ -878,10 +926,78 @@
         dragSplitter(splitH, false);
         window.addEventListener("resize", positionSplitters);
 
+        /* ---------------- 窓の交換 ----------------
+           窓ヘッダーの交換ボタンを押した窓を「交換元」として選び、続けて
+           別の窓の交換ボタンを押すと、その2窓の表示位置が入れ替わる
+           （1⇔2、1⇔3、2⇔3 など、表示中の窓すべてのペアが対象）。
+           入れ替えるのは state.order（位置と中身の対応）だけなので、
+           配信もチャットも再読み込みされず再生したまま位置が変わる。
+           ハイパーシアター中はヘッダーが出ないため、シアターバーの
+           窓番号ボタンでも同じ2ステップ操作ができる */
+        var swapArm = -1; /* 交換元として選択中の窓番号（-1 = 未選択） */
+        var theaterSwapSeg = document.getElementById("theaterSwapSeg");
+        var theaterSwapWrap = document.getElementById("theaterSwapWrap");
+        var swapHint = document.getElementById("swapHint");
+        var theaterSwapBtns = [];
+        for (var sbi = 0; sbi < 4; sbi++) {
+          (function (s) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = "窓" + (s + 1);
+            b.setAttribute("aria-pressed", "false");
+            b.addEventListener("click", function () { onSwapPick(state.order[s]); peekUI(); });
+            theaterSwapSeg.appendChild(b);
+            theaterSwapBtns.push(b);
+          })(sbi);
+        }
+        function onSwapPick(i) {
+          if (state.count < 2 || !wins[i] || !winVisible(wins[i])) return;
+          if (swapArm === -1) {
+            swapArm = i;
+          } else if (swapArm === i) {
+            swapArm = -1; /* 同じ窓をもう一度押したら取り消し */
+          } else {
+            var a = swapArm;
+            swapArm = -1;
+            var sa = state.order.indexOf(a), sb = state.order.indexOf(i);
+            if (sa !== -1 && sb !== -1 && sa !== sb) {
+              var t = state.order[sa];
+              state.order[sa] = state.order[sb];
+              state.order[sb] = t;
+              applyLayout();
+              saveState();
+            }
+          }
+          updateSwapUI();
+        }
+        function cancelSwap() {
+          swapArm = -1;
+          updateSwapUI();
+        }
+        function updateSwapUI() {
+          wins.forEach(function (w) {
+            var src = w.i === swapArm;
+            w.el.classList.toggle("swap-source", src);
+            w.refs.swapBtn.setAttribute("aria-pressed", String(src));
+          });
+          document.body.classList.toggle("swap-arming", swapArm !== -1);
+          theaterSwapBtns.forEach(function (b, s) {
+            b.style.display = s < state.count ? "" : "none";
+            b.setAttribute("aria-pressed", String(swapArm !== -1 && state.order[s] === swapArm));
+          });
+          if (theaterSwapWrap) theaterSwapWrap.style.display = state.count >= 2 ? "" : "none";
+          if (swapArm !== -1) {
+            swapHint.textContent = "窓" + (state.order.indexOf(swapArm) + 1) + " を選択中：交換先の窓を選んでください（同じ窓をもう一度押すか Esc で取消）";
+            swapHint.classList.add("show");
+          } else {
+            swapHint.classList.remove("show");
+          }
+        }
+
         /* ---------------- danmaku engine ---------------- */
         function spawnDanmaku(w, text, color) {
           var layer = w.refs.layer;
-          if (!w.danmaku || w.i >= state.count || !text) return;
+          if (!w.danmaku || !winVisible(w) || !text) return;
           if (layer.childElementCount > 60) return;
           var span = document.createElement("span");
           span.className = "dm";
@@ -917,7 +1033,7 @@
           w.refs.dot.title = title;
         }
         function syncIRC(w) {
-          var should = w.danmaku && w.channel && w.i < state.count;
+          var should = w.danmaku && w.channel && winVisible(w);
           if (should) {
             if (!w.ws) ircConnect(w);
           } else {
@@ -961,7 +1077,7 @@
           setDot(w, "connecting", "弾幕チャット：再接続待ち…");
           w.reconnectTimer = setTimeout(function () {
             w.reconnectTimer = null;
-            if (w.danmaku && w.channel && w.i < state.count && !w.ws) ircConnect(w);
+            if (w.danmaku && w.channel && winVisible(w) && !w.ws) ircConnect(w);
           }, w.backoff);
           w.backoff = Math.min(30000, w.backoff * 2);
         }
@@ -1021,7 +1137,8 @@
             main.textContent = f.name;
             main.title = f.id + " を選択中の窓に表示";
             main.addEventListener("click", function () {
-              var target = wins[state.active] && state.active < state.count ? wins[state.active] : wins[0];
+              var aw = wins[state.active];
+              var target = (aw && winVisible(aw)) ? aw : wins[state.order[0]];
               setChannel(target, f.id, false);
               target.refs.input.value = f.id;
             });
@@ -1071,7 +1188,8 @@
         function setCount(n) {
           state.count = n;
           syncCountSegs();
-          if (state.active >= state.count) setActive(0);
+          cancelSwap();
+          if (!winVisible(wins[state.active])) setActive(state.order[0]);
           applyLayout();
           saveState();
         }
@@ -1157,6 +1275,8 @@
           }, 0);
         });
         document.addEventListener("keydown", function (e) {
+          /* Esc はまず交換の選択解除に使う（シアター終了より優先） */
+          if (e.key === "Escape" && swapArm !== -1) { cancelSwap(); return; }
           if (e.key === "Escape" && state.theater && !document.fullscreenElement) setTheater(false, true);
           /* 「1」キーでハイパーシアターを ON/OFF。判定は e.key だけに頼らない：
              日本語IMEがONだと e.key が全角の「１」になったり、変換中は
@@ -1259,7 +1379,7 @@
         function reloadPlayers() {
           var n = 0;
           wins.forEach(function (w) {
-            if (!w.channel || w.i >= state.count) return;
+            if (!w.channel || !winVisible(w)) return;
             var old = w.refs.playerWrap.querySelector("iframe.player");
             if (!old) return;
             old.remove();
@@ -2313,9 +2433,10 @@
           }
         });
         renderFavorites();
-        if (state.active >= state.count) state.active = 0;
+        if (!wins[state.active] || !winVisible(wins[state.active])) state.active = state.order[0];
         setActive(state.active);
         applyLayout();
+        updateSwapUI();
         restoring = false;
         saveState(); /* 復元した内容を正規化して保存し直す */
         updateDmAllBtn();
