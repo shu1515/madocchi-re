@@ -129,6 +129,8 @@
       #favId { width: 150px; }
       #dmText { flex: 1; min-width: 140px; }
       input[type="range"] { min-height: 36px; accent-color: var(--accent); }
+      input[type="color"] { width: 46px; height: 36px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+      input[type="color"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
       /* ---------- stage & windows ---------- */
       .stage {
@@ -286,6 +288,10 @@
       #theaterBar .seg button:hover { background: rgba(255, 255, 255, .18); }
       #theaterBar .seg button[aria-pressed="true"] { background: var(--accent); }
       #theaterBar .hint { font-size: 12px; color: rgba(255, 255, 255, .75); white-space: nowrap; }
+      /* シアター中の弾幕ボタン：バー自体が常時ダークなので色を直接指定する */
+      #theaterBar > button { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: #fff; }
+      #theaterBar > button:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .25); }
+      #theaterBar > button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
       @media (max-width: 700px) {
         #theaterBar .hint { display: none; }
         body.theater #theaterExit { top: auto; bottom: 14px; }
@@ -420,7 +426,7 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v20</span>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v21</span>
         <span class="spacer"></span>
         <label class="tlabel" for="sinkSel">音声出力先</label>
         <select id="sinkSel"><option value="">既定のデバイス</option></select>
@@ -483,7 +489,12 @@
         <button type="button" id="dmSend">流す</button>
         <label class="tlabel" for="dmSpeed">速さ</label>
         <input type="range" id="dmSpeed" min="60" max="340" step="10" value="170" />
-        <span class="note">弾幕は各窓のTwitchチャットのコメントを流します（接続状態は窓ヘッダーのドットで表示）</span>
+        <label class="tlabel" for="dmColor">色</label>
+        <input type="color" id="dmColor" value="#ffffff" title="弾幕コメントの色（全コメント共通の1色）" />
+        <label class="tlabel" for="dmOpacity">透明度</label>
+        <input type="range" id="dmOpacity" min="10" max="100" step="5" value="100" />
+        <span class="version" id="dmOpacityVal">100%</span>
+        <span class="note">弾幕は各窓のTwitchチャットのコメントを流します。コメントの色は全員共通の1色で、色と透明度はここで変更できます（接続状態は窓ヘッダーのドットで表示）</span>
       </div>
     </header>
 
@@ -503,7 +514,11 @@
         <span class="tlabel">窓の交換</span>
         <span class="seg" id="theaterSwapSeg" role="group" aria-label="窓の交換（シアター中）"></span>
       </span>
-      <span class="hint">境界ドラッグで分割を調整 ／ 窓の交換は番号を順に2つ押す ／ 1キーで終了</span>
+      <button type="button" id="theaterDmBtn" aria-pressed="true" title="全窓の弾幕をまとめてON/OFF（シアター中）">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
+        弾幕
+      </button>
+      <span class="hint">境界ドラッグで分割を調整 ／ 窓の交換は番号を順に2つ押す ／ 弾幕ボタンで弾幕ON・OFF ／ 1キーで終了</span>
     </div>
     <button type="button" id="theaterExit">シアターを終了</button>
     <div id="swapHint" role="status" aria-live="polite"></div>
@@ -565,6 +580,8 @@
           order: [0, 1, 2, 3],
           theater: false,
           dmSpeed: 170,
+          dmColor: "#ffffff",
+          dmOpacity: 1,
           sinkId: "",
           favorites: []
         };
@@ -598,6 +615,8 @@
           if (typeof saved.col === "number" && saved.col >= 0.15 && saved.col <= 0.85) state.col = saved.col;
           if (typeof saved.row === "number" && saved.row >= 0.15 && saved.row <= 0.85) state.row = saved.row;
           if (typeof saved.dmSpeed === "number" && saved.dmSpeed >= 60 && saved.dmSpeed <= 340) state.dmSpeed = saved.dmSpeed;
+          if (typeof saved.dmColor === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.dmColor)) state.dmColor = saved.dmColor.toLowerCase();
+          if (typeof saved.dmOpacity === "number" && saved.dmOpacity >= 0.1 && saved.dmOpacity <= 1) state.dmOpacity = saved.dmOpacity;
           if (Array.isArray(saved.order)) {
             var ordSeen = {}, ordOk = true, ordVals = [];
             saved.order.forEach(function (v) {
@@ -622,6 +641,8 @@
               col: state.col,
               row: state.row,
               dmSpeed: state.dmSpeed,
+              dmColor: state.dmColor,
+              dmOpacity: state.dmOpacity,
               chats: wins.map(function (w) { return !!w.chat; }),
               danmakus: wins.map(function (w) { return !!w.danmaku; }),
               order: state.order.slice()
@@ -995,14 +1016,17 @@
         }
 
         /* ---------------- danmaku engine ---------------- */
-        function spawnDanmaku(w, text, color) {
+        function spawnDanmaku(w, text) {
           var layer = w.refs.layer;
           if (!w.danmaku || !winVisible(w) || !text) return;
           if (layer.childElementCount > 60) return;
           var span = document.createElement("span");
           span.className = "dm";
           span.textContent = text;
-          if (color && /^#[0-9a-fA-F]{6}$/.test(color)) span.style.color = color;
+          /* 色は投稿者ごとのTwitchカラーではなく全コメント共通の1色に統一し、
+             透明度も共通設定を使う（ツールバーの「弾幕を流す」行で変更できる） */
+          span.style.color = state.dmColor;
+          span.style.opacity = String(state.dmOpacity);
           layer.appendChild(span);
           var W = layer.clientWidth, H = layer.clientHeight;
           var sw = span.offsetWidth;
@@ -1104,7 +1128,7 @@
           var msg = rest.slice(trail + 2);
           if (tags.emotes) msg = stripEmotes(msg, tags.emotes);
           msg = msg.replace(/\s+/g, " ").trim();
-          if (msg) spawnDanmaku(w, msg, tags.color || "");
+          if (msg) spawnDanmaku(w, msg);
         }
         function stripEmotes(msg, emotes) {
           var ranges = [];
@@ -1203,14 +1227,20 @@
         });
 
         var dmAllBtn = document.getElementById("dmAllBtn");
+        var theaterDmBtn = document.getElementById("theaterDmBtn");
         function updateDmAllBtn() {
           var anyOn = wins.some(function (w) { return w.danmaku; });
           dmAllBtn.setAttribute("aria-pressed", String(anyOn));
+          if (theaterDmBtn) theaterDmBtn.setAttribute("aria-pressed", String(anyOn));
         }
-        dmAllBtn.addEventListener("click", function () {
+        function toggleAllDanmaku() {
           var anyOn = wins.some(function (w) { return w.danmaku; });
           wins.forEach(function (w) { setDanmaku(w, !anyOn); });
-        });
+        }
+        dmAllBtn.addEventListener("click", toggleAllDanmaku);
+        /* ハイパーシアター中はツールバーが出ないため、シアターバーの
+           弾幕ボタンでも同じ全窓ON/OFFができるようにする */
+        if (theaterDmBtn) theaterDmBtn.addEventListener("click", function () { toggleAllDanmaku(); peekUI(); });
 
         document.getElementById("dmSend").addEventListener("click", sendOwnDanmaku);
         document.getElementById("dmText").addEventListener("keydown", function (e) {
@@ -1220,11 +1250,36 @@
           var el = document.getElementById("dmText");
           var text = el.value.trim();
           if (!text) return;
-          wins.forEach(function (w) { if (w.channel) spawnDanmaku(w, text, "#ffd75e"); });
+          wins.forEach(function (w) { if (w.channel) spawnDanmaku(w, text); });
           el.value = "";
         }
         document.getElementById("dmSpeed").addEventListener("input", function (e) {
           state.dmSpeed = parseInt(e.target.value, 10) || 170;
+          saveState();
+        });
+
+        /* 弾幕の色（一色に統一）と透明度：変更したら表示中の弾幕にも
+           その場で反映し、ブラウザに保存して次回も引き継ぐ */
+        var dmColorEl = document.getElementById("dmColor");
+        var dmOpacityEl = document.getElementById("dmOpacity");
+        var dmOpacityVal = document.getElementById("dmOpacityVal");
+        function applyDmStyle() {
+          document.querySelectorAll(".dm-layer .dm").forEach(function (s) {
+            s.style.color = state.dmColor;
+            s.style.opacity = String(state.dmOpacity);
+          });
+        }
+        dmColorEl.addEventListener("input", function (e) {
+          if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) state.dmColor = e.target.value.toLowerCase();
+          applyDmStyle();
+          saveState();
+        });
+        dmOpacityEl.addEventListener("input", function (e) {
+          var pct = parseInt(e.target.value, 10);
+          if (!(pct >= 10 && pct <= 100)) pct = 100;
+          state.dmOpacity = pct / 100;
+          dmOpacityVal.textContent = pct + "%";
+          applyDmStyle();
           saveState();
         });
 
@@ -2422,6 +2477,9 @@
            各窓の配信者・チャット開閉・弾幕 ON/OFF・弾幕の速さ。
            保存がなければ従来どおり窓1つ・配信未設定・お気に入り空で始まる。 */
         document.getElementById("dmSpeed").value = state.dmSpeed;
+        dmColorEl.value = state.dmColor;
+        dmOpacityEl.value = String(Math.round(state.dmOpacity * 100));
+        dmOpacityVal.textContent = Math.round(state.dmOpacity * 100) + "%";
         syncCountSegs();
         wins.forEach(function (w, i) {
           if (savedDanmakus && typeof savedDanmakus[i] === "boolean") w.danmaku = savedDanmakus[i];
