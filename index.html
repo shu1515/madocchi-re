@@ -136,6 +136,25 @@
       #favId { width: 150px; }
       #dmText { flex: 1; min-width: 140px; }
       input[type="range"] { min-height: 36px; accent-color: var(--accent); }
+      /* ---------- volume ---------- */
+      .vol-cluster { display: inline-flex; align-items: center; gap: 6px; }
+      .vol-cluster input[type="range"] { width: 110px; }
+      .vol-cluster .vol-val { min-width: 38px; }
+      .player-wrap .player-holder { position: absolute; inset: 0; }
+      .player-wrap .player-holder iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      .win-vol {
+        flex: none; font-size: 11px; font-weight: 700; color: var(--muted);
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+        background: var(--chip); border-radius: 999px; padding: 3px 8px;
+      }
+      .vol-rows { display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; }
+      .vol-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .vol-row .vol-row-label { min-width: 170px; font-size: 12px; font-weight: 600; }
+      .vol-row input[type="range"] { width: 150px; }
+      .vol-row input[type="range"]:disabled { opacity: .45; }
+      .vol-row .vol-row-eff { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      #theaterBar input[type="range"] { width: 100px; min-height: 28px; accent-color: var(--accent); }
+      #theaterBar .vol-val { color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
       input[type="color"] { width: 46px; height: 36px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
       input[type="color"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
@@ -430,12 +449,25 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
+        <span class="vol-cluster" role="group" aria-label="マスターボリューム">
+          <button type="button" id="masterMuteBtn" aria-pressed="true" title="全体のミュート ON/OFF（読み込み直後は自動再生のためミュートで始まります。押すと音が出ます）">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path class="vol-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
+            <span id="masterMuteLabel">音を出す</span>
+          </button>
+          <label class="tlabel" for="masterVol">音量</label>
+          <input type="range" id="masterVol" min="0" max="100" step="1" value="80" title="マスターボリューム（全窓の基準音量）" />
+          <span class="version vol-val" id="masterVolVal">80%</span>
+          <button type="button" id="volLinkBtn" aria-pressed="true" title="窓の大きさ（面積）の比率に合わせて各窓の音量を自動調整します。面積が 8:2 なら音量も 8:2 になります">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            サイズ連動
+          </button>
+        </span>
         <span class="spacer"></span>
         <button type="button" id="uiToggle" aria-expanded="false" aria-controls="toolbarPanel" title="拡張機能・お気に入り・弾幕の細かい設定を開閉します（開閉状態は保存されます）">
           <svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           設定
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v23</span>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v24</span>
       </div>
       <div class="toolbar-panel" id="toolbarPanel" hidden>
       <div class="trow sep">
@@ -494,6 +526,12 @@
         <span class="version" id="dmOpacityVal">100%</span>
         <span class="note">弾幕は各窓のTwitchチャットのコメントを流します。コメントの色は全員共通の1色で、色と透明度はここで変更できます（接続状態は窓ヘッダーのドットで表示）</span>
       </div>
+      <div class="trow sep">
+        <span class="tlabel">音量（窓ごと）</span>
+        <span class="note">「サイズ連動」がONのときは、一番大きい窓がマスターボリュームになり、他の窓は面積の比率で下がります（例：面積 8:2 の窓同士なら音量も 8:2）。境界をドラッグすると音量もその場で追従します。OFFのときは下のスライダーで窓ごとに調整できます（実効音量＝マスター×窓ごと）。音量はプレイヤー本体に設定するため、拡張機能でタブ音声を切り替えているときもこのバランスのまま聞こえます。</span>
+        <div class="vol-rows" id="volRows"></div>
+        <span class="note" id="volNote" hidden>プレイヤーの読み込みに失敗した窓は音量を操作できません（映像は通常の埋め込みで表示しています）。</span>
+      </div>
       </div>
     </header>
 
@@ -517,11 +555,22 @@
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
         弾幕
       </button>
-      <span class="hint">境界ドラッグで分割を調整 ／ 窓の交換は番号を順に2つ押す ／ 弾幕ボタンで弾幕ON・OFF ／ 1キーで終了</span>
+      <span class="vol-cluster" role="group" aria-label="マスターボリューム（シアター中）">
+        <button type="button" id="theaterMuteBtn" aria-pressed="true" title="全体のミュート ON/OFF（シアター中）">音を出す</button>
+        <input type="range" id="theaterMasterVol" min="0" max="100" step="1" value="80" title="マスターボリューム（シアター中）" />
+        <span class="vol-val" id="theaterMasterVolVal">80%</span>
+        <button type="button" id="theaterVolLinkBtn" aria-pressed="true" title="窓の大きさ（面積）の比率に合わせて各窓の音量を自動調整（シアター中）">サイズ連動</button>
+      </span>
+      <span class="hint">境界ドラッグで分割と音量が連動 ／ 窓の交換は番号を順に2つ押す ／ 弾幕ボタンで弾幕ON・OFF ／ 1キーで終了</span>
     </div>
     <button type="button" id="theaterExit">シアターを終了</button>
     <div id="swapHint" role="status" aria-live="polite"></div>
 
+    <!-- Twitch Embed JS：プレイヤーをこのAPI経由で作ると setVolume / setMuted で
+         窓ごとの音量をページ側から操作できる（素の player.twitch.tv iframe では
+         別ドメインのため音量を触れない）。読み込めなかった場合は素の iframe に
+         フォールバックし、その窓は音量操作の対象外になる -->
+    <script src="https://embed.twitch.tv/embed/v1.js"></script>
     <script>
       (function () {
         "use strict";
@@ -581,6 +630,10 @@
           dmSpeed: 170,
           dmColor: "#ffffff",
           dmOpacity: 1,
+          masterVolume: 0.8,
+          masterMuted: true,
+          volLink: true,
+          winVolumes: [1, 1, 1, 1],
           sinkId: "",
           favorites: []
         };
@@ -616,6 +669,14 @@
           if (typeof saved.dmSpeed === "number" && saved.dmSpeed >= 60 && saved.dmSpeed <= 340) state.dmSpeed = saved.dmSpeed;
           if (typeof saved.dmColor === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.dmColor)) state.dmColor = saved.dmColor.toLowerCase();
           if (typeof saved.dmOpacity === "number" && saved.dmOpacity >= 0.1 && saved.dmOpacity <= 1) state.dmOpacity = saved.dmOpacity;
+          if (typeof saved.masterVolume === "number" && saved.masterVolume >= 0 && saved.masterVolume <= 1) state.masterVolume = saved.masterVolume;
+          if (typeof saved.masterMuted === "boolean") state.masterMuted = saved.masterMuted;
+          if (typeof saved.volLink === "boolean") state.volLink = saved.volLink;
+          if (Array.isArray(saved.winVolumes)) {
+            saved.winVolumes.forEach(function (v, i) {
+              if (i < 4 && typeof v === "number" && v >= 0 && v <= 1) state.winVolumes[i] = v;
+            });
+          }
           if (Array.isArray(saved.order)) {
             var ordSeen = {}, ordOk = true, ordVals = [];
             saved.order.forEach(function (v) {
@@ -643,6 +704,10 @@
               dmSpeed: state.dmSpeed,
               dmColor: state.dmColor,
               dmOpacity: state.dmOpacity,
+              masterVolume: state.masterVolume,
+              masterMuted: state.masterMuted,
+              volLink: state.volLink,
+              winVolumes: state.winVolumes.slice(),
               chats: wins.map(function (w) { return !!w.chat; }),
               danmakus: wins.map(function (w) { return !!w.danmaku; }),
               order: state.order.slice(),
@@ -664,6 +729,7 @@
             '<div class="win-head">' +
               '<span class="dot" title="弾幕チャット接続状態"></span>' +
               '<span class="win-name"></span>' +
+              '<span class="win-vol" title="この窓の実効音量（マスターボリューム×サイズ連動または窓ごとの設定）"></span>' +
               '<input type="text" class="win-input" placeholder="Twitch ID / URL" autocomplete="off" spellcheck="false" />' +
               '<button type="button" class="load-btn">表示</button>' +
               '<button type="button" class="icon-btn dm-btn" aria-pressed="false" title="この窓の弾幕 ON/OFF">' + ICON_DM + '</button>' +
@@ -688,6 +754,10 @@
             chat: true,
             danmaku: !REDUCED,
             rendered: false,
+            player: null,
+            playerReady: false,
+            volUnsupported: false,
+            lastVolApplied: -1,
             laneFree: {},
             ws: null,
             wsManual: false,
@@ -696,6 +766,7 @@
             refs: {
               dot: el.querySelector(".dot"),
               name: el.querySelector(".win-name"),
+              volBadge: el.querySelector(".win-vol"),
               input: el.querySelector(".win-input"),
               load: el.querySelector(".load-btn"),
               dmBtn: el.querySelector(".dm-btn"),
@@ -800,18 +871,31 @@
             w.refs.openLink.removeAttribute("href");
             w.refs.openLink.style.display = "none";
           }
+          /* チャンネルを変えたら古いプレイヤーを必ず破棄してから作り直す
+             （残すと前の配信が裏で再生し続け、音量操作もずれる） */
+          if (w.rendered) teardownPlayer(w);
           w.rendered = false;
           renderWindow(w);
           syncIRC(w);
           saveState();
         }
 
+        function teardownPlayer(w) {
+          if (w.player) { try { w.player.pause(); } catch (e) {} w.player = null; }
+          w.playerReady = false;
+          w.volUnsupported = false;
+          w.lastVolApplied = -1;
+          var holder = w.refs.playerWrap.querySelector(".player-holder");
+          if (holder) holder.remove();
+          var old = w.refs.playerWrap.querySelector("iframe.player");
+          if (old) old.remove();
+        }
+
         function renderWindow(w) {
           var visible = winVisible(w);
           if (!visible) {
             if (w.rendered) {
-              var old = w.refs.playerWrap.querySelector("iframe.player");
-              if (old) old.remove();
+              teardownPlayer(w);
               w.refs.chatFrame.removeAttribute("src");
               w.rendered = false;
             }
@@ -823,6 +907,45 @@
           }
           w.refs.empty.style.display = "none";
           if (w.rendered) return;
+          w.refs.chatFrame.src = chatURL(w.channel);
+          w.rendered = true;
+          /* まず公式 Embed JS（Twitch.Player）で作る：このAPI経由でないと
+             setVolume / setMuted で窓ごとの音量を操作できない。
+             SDK が読み込めなかった環境では素の iframe にフォールバックし、
+             その窓は volUnsupported として音量操作の対象外にする */
+          if (window.Twitch && window.Twitch.Player) {
+            var holder = document.createElement("div");
+            holder.className = "player-holder";
+            holder.id = "tw-player-" + w.i;
+            w.refs.playerWrap.insertBefore(holder, w.refs.layer);
+            try {
+              var tp = new window.Twitch.Player(holder.id, {
+                width: "100%",
+                height: "100%",
+                channel: w.channel,
+                parent: parentHosts(),
+                autoplay: true,
+                muted: true
+              });
+              w.player = tp;
+              tp.addEventListener(window.Twitch.Player.READY, function () {
+                w.playerReady = true;
+                w.lastVolApplied = -1;
+                applyVolumeToWindow(w);
+                updateVolumeUI();
+              });
+            } catch (e) {
+              w.player = null;
+              holder.remove();
+              renderFallbackPlayer(w);
+            }
+          } else {
+            renderFallbackPlayer(w);
+          }
+        }
+
+        function renderFallbackPlayer(w) {
+          w.volUnsupported = true;
           var f = document.createElement("iframe");
           f.className = "player";
           f.title = "Twitchプレイヤー";
@@ -830,8 +953,60 @@
           f.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture; speaker-selection");
           f.src = playerURL(w.channel);
           w.refs.playerWrap.insertBefore(f, w.refs.layer);
-          w.refs.chatFrame.src = chatURL(w.channel);
-          w.rendered = true;
+          updateVolumeUI();
+        }
+
+        /* ---------------- volume engine ----------------
+           面積比はレイアウトの分割比（state.col / state.row）から出す。
+           スロット（表示位置）ごとの面積割合：
+             1窓: [1]
+             2窓: [col, 1-col]
+             3窓: [col, (1-col)*row, (1-col)*(1-row)]（左が縦長）
+             4窓: [col*row, (1-col)*row, col*(1-row), (1-col)*(1-row)]
+           サイズ連動 ON の実効音量は「一番大きい窓＝マスター音量」とし、
+           他の窓は面積比で下げる。面積 8:2 なら大きい窓がマスター100%、
+           小さい窓がその 2/8＝25% になり、音量比も 8:2 になる。
+           連動 OFF の実効音量は マスター × 窓ごとの個別音量。 */
+        function slotAreas() {
+          var n = state.count, c = state.col, r = state.row;
+          if (n === 1) return [1];
+          if (n === 2) return [c, 1 - c];
+          if (n === 3) return [c, (1 - c) * r, (1 - c) * (1 - r)];
+          return [c * r, (1 - c) * r, c * (1 - r), (1 - c) * (1 - r)];
+        }
+        function areaOfWindow(w) {
+          var s = slotOf(w);
+          if (s < 0 || s >= state.count) return 0;
+          return slotAreas()[s];
+        }
+        function volumeFactor(w) {
+          if (!state.volLink) return state.winVolumes[w.i];
+          var areas = slotAreas();
+          var max = 0;
+          areas.forEach(function (a) { if (a > max) max = a; });
+          if (!max) return 1;
+          return areaOfWindow(w) / max;
+        }
+        function effectiveVolume(w) {
+          if (!winVisible(w)) return 0;
+          var v = state.masterVolume * volumeFactor(w);
+          return Math.min(1, Math.max(0, v));
+        }
+        function applyVolumeToWindow(w) {
+          if (!w.player || !w.playerReady) return;
+          var eff = effectiveVolume(w);
+          var muted = state.masterMuted || eff <= 0;
+          var key = Math.round(eff * 200) + (muted ? ":m" : "");
+          if (w.lastVolApplied === key) return;
+          w.lastVolApplied = key;
+          try {
+            w.player.setVolume(eff);
+            w.player.setMuted(muted);
+          } catch (e) {}
+        }
+        function applyAllVolumes() {
+          wins.forEach(applyVolumeToWindow);
+          updateVolumeUI();
         }
 
         function setChat(w, on) {
@@ -886,6 +1061,9 @@
             syncIRC(w);
           }
           positionSplitters();
+          /* 分割比が変われば面積比も変わるため、サイズ連動の音量も追従させる
+             （スプリッターのドラッグ中も含め、レイアウトが決まるたびに呼ぶ） */
+          applyAllVolumes();
         }
 
         function positionSplitters() {
@@ -1301,6 +1479,115 @@
           saveState();
         });
 
+        /* ---------------- volume controls ----------------
+           マスターボリュームはツールバーの細いバーとシアターバーの両方に
+           同じスライダーを置き、常に同期させる。サイズ連動の ON/OFF と
+           ミュートも両方から操作できる。窓ごとの行は設定パネル内に置き、
+           連動 ON のときは面積比から決まる割合を表示（操作不可）、
+           OFF のときは個別音量として編集できる */
+        var masterVolEl = document.getElementById("masterVol");
+        var masterVolVal = document.getElementById("masterVolVal");
+        var masterMuteBtn = document.getElementById("masterMuteBtn");
+        var masterMuteLabel = document.getElementById("masterMuteLabel");
+        var volLinkBtn = document.getElementById("volLinkBtn");
+        var theaterMasterVolEl = document.getElementById("theaterMasterVol");
+        var theaterMasterVolVal = document.getElementById("theaterMasterVolVal");
+        var theaterMuteBtn = document.getElementById("theaterMuteBtn");
+        var theaterVolLinkBtn = document.getElementById("theaterVolLinkBtn");
+        var volRowsEl = document.getElementById("volRows");
+        var volNoteEl = document.getElementById("volNote");
+        var volRowRefs = [];
+        wins.forEach(function (w, i) {
+          var row = document.createElement("div");
+          row.className = "vol-row";
+          var label = document.createElement("span");
+          label.className = "vol-row-label";
+          var slider = document.createElement("input");
+          slider.type = "range";
+          slider.min = "0"; slider.max = "100"; slider.step = "1";
+          slider.setAttribute("aria-label", "窓ごとの音量");
+          var eff = document.createElement("span");
+          eff.className = "vol-row-eff";
+          slider.addEventListener("input", function () {
+            state.winVolumes[i] = (parseInt(slider.value, 10) || 0) / 100;
+            applyAllVolumes();
+            saveState();
+          });
+          row.appendChild(label);
+          row.appendChild(slider);
+          row.appendChild(eff);
+          volRowsEl.appendChild(row);
+          volRowRefs.push({ row: row, label: label, slider: slider, eff: eff });
+        });
+        function updateVolumeUI() {
+          if (!masterVolEl) return;
+          var pct = Math.round(state.masterVolume * 100);
+          [masterVolEl, theaterMasterVolEl].forEach(function (el) {
+            if (el && document.activeElement !== el) el.value = String(pct);
+          });
+          masterVolVal.textContent = pct + "%";
+          if (theaterMasterVolVal) theaterMasterVolVal.textContent = pct + "%";
+          masterMuteBtn.setAttribute("aria-pressed", String(state.masterMuted));
+          masterMuteLabel.textContent = state.masterMuted ? "音を出す" : "ミュート";
+          masterMuteBtn.title = state.masterMuted
+            ? "いまは全体がミュート中です。押すと音が出ます"
+            : "全体をミュートします";
+          if (theaterMuteBtn) {
+            theaterMuteBtn.setAttribute("aria-pressed", String(state.masterMuted));
+            theaterMuteBtn.textContent = state.masterMuted ? "音を出す" : "ミュート";
+          }
+          volLinkBtn.setAttribute("aria-pressed", String(state.volLink));
+          if (theaterVolLinkBtn) theaterVolLinkBtn.setAttribute("aria-pressed", String(state.volLink));
+          var anyUnsupported = false;
+          wins.forEach(function (w, i) {
+            var visible = winVisible(w);
+            var eff = effectiveVolume(w);
+            var effPct = Math.round(eff * 100);
+            if (visible && w.channel && w.volUnsupported) anyUnsupported = true;
+            w.refs.volBadge.textContent = (visible && w.channel) ? ("音量 " + effPct + "%") : "";
+            var rr = volRowRefs[i];
+            if (!rr) return;
+            rr.row.style.display = visible ? "" : "none";
+            if (!visible) return;
+            var slot = slotOf(w);
+            rr.label.textContent = "窓" + (slot + 1) + "：" + (w.channel || "未設定") +
+              "（面積 " + Math.round(areaOfWindow(w) * 100) + "%）";
+            rr.slider.disabled = state.volLink;
+            rr.slider.title = state.volLink
+              ? "サイズ連動がONのため、面積比から自動で決まります"
+              : "この窓の個別音量（実効音量＝マスター×この値）";
+            var shown = state.volLink ? Math.round(volumeFactor(w) * 100) : Math.round(state.winVolumes[i] * 100);
+            if (document.activeElement !== rr.slider) rr.slider.value = String(shown);
+            rr.eff.textContent = "実効 " + effPct + "%" +
+              (state.masterMuted ? "（ミュート中）" : "") +
+              (w.channel && w.volUnsupported ? " ※この窓は音量操作不可" : "");
+          });
+          if (volNoteEl) volNoteEl.hidden = !anyUnsupported;
+        }
+        function setMasterVolume(pct, unmuteOnDrag) {
+          if (!(pct >= 0 && pct <= 100)) pct = 0;
+          state.masterVolume = pct / 100;
+          if (unmuteOnDrag && pct > 0 && state.masterMuted) state.masterMuted = false;
+          applyAllVolumes();
+          saveState();
+        }
+        function toggleMasterMute() {
+          state.masterMuted = !state.masterMuted;
+          applyAllVolumes();
+          saveState();
+        }
+        function toggleVolLink() {
+          state.volLink = !state.volLink;
+          applyAllVolumes();
+          saveState();
+        }
+        masterVolEl.addEventListener("input", function () { setMasterVolume(parseInt(masterVolEl.value, 10), true); });
+        if (theaterMasterVolEl) theaterMasterVolEl.addEventListener("input", function () { setMasterVolume(parseInt(theaterMasterVolEl.value, 10), true); peekUI(); });
+        masterMuteBtn.addEventListener("click", toggleMasterMute);
+        if (theaterMuteBtn) theaterMuteBtn.addEventListener("click", function () { toggleMasterMute(); peekUI(); });
+        volLinkBtn.addEventListener("click", toggleVolLink);
+        if (theaterVolLinkBtn) theaterVolLinkBtn.addEventListener("click", function () { toggleVolLink(); peekUI(); });
+
         /* ---------------- hyper theater ---------------- */
         var theaterBtn = document.getElementById("theaterBtn");
         var theaterExit = document.getElementById("theaterExit");
@@ -1339,7 +1626,12 @@
            使うため戻さない */
         window.addEventListener("blur", function () {
           var ae = document.activeElement;
-          if (!ae || ae.tagName !== "IFRAME" || !ae.classList.contains("player")) return;
+          /* プレイヤーは Embed JS が作る iframe（.player-holder 内）か、
+             フォールバックの iframe.player のどちらか。チャット欄の iframe は
+             文字入力用なので対象外（player-wrap の中にあるものだけ戻す） */
+          if (!ae || ae.tagName !== "IFRAME") return;
+          if (!ae.classList.contains("player") && !ae.closest(".player-wrap")) return;
+          if (ae.closest(".chat-wrap")) return;
           setTimeout(function () {
             if (document.activeElement !== ae) return;
             stage.tabIndex = -1;
