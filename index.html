@@ -107,6 +107,13 @@
       }
       .trow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .trow.sep { border-top: 1px solid var(--line); padding-top: 10px; }
+      /* 設定パネル（開閉式）：通常時は1行目の細いバーだけを残して畳み、
+         配信画面を画面の上の方から大きく見せる。開いたときだけ
+         拡張機能・お気に入り・弾幕の設定行がツールバーの下に広がる */
+      .toolbar-panel { display: flex; flex-direction: column; gap: 10px; }
+      .toolbar-panel[hidden] { display: none; }
+      #uiToggle .chev { transition: transform .18s ease; }
+      #uiToggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
       .trow .spacer { flex: 1; }
       .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
       .seg button { border: 0; border-radius: 7px; background: transparent; min-width: 40px; min-height: 32px; }
@@ -399,7 +406,8 @@
       .err { border-color: var(--live) !important; }
       @media (prefers-reduced-motion: reduce) {
         .center-chat, #theaterExit, #theaterBar, #swapHint, .ext-details summary::before,
-        .note-details summary::before, .splitter::after, .splitter::before, button { transition: none; }
+        .note-details summary::before, .splitter::after, .splitter::before, button,
+        #uiToggle .chev { transition: none; }
         button:active { transform: none; }
       }
     </style>
@@ -422,8 +430,14 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v22</span>
+        <span class="spacer"></span>
+        <button type="button" id="uiToggle" aria-expanded="false" aria-controls="toolbarPanel" title="拡張機能・お気に入り・弾幕の細かい設定を開閉します（開閉状態は保存されます）">
+          <svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          設定
+        </button>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v23</span>
       </div>
+      <div class="toolbar-panel" id="toolbarPanel" hidden>
       <div class="trow sep">
         <span class="tlabel">拡張機能</span>
         <label class="tlabel" for="sinkSel">音声出力先</label>
@@ -479,6 +493,7 @@
         <input type="range" id="dmOpacity" min="10" max="100" step="5" value="100" />
         <span class="version" id="dmOpacityVal">100%</span>
         <span class="note">弾幕は各窓のTwitchチャットのコメントを流します。コメントの色は全員共通の1色で、色と透明度はここで変更できます（接続状態は窓ヘッダーのドットで表示）</span>
+      </div>
       </div>
     </header>
 
@@ -562,6 +577,7 @@
           active: 0,
           order: [0, 1, 2, 3],
           theater: false,
+          uiOpen: false,
           dmSpeed: 170,
           dmColor: "#ffffff",
           dmOpacity: 1,
@@ -609,6 +625,7 @@
             if (ordOk && ordVals.length === 4) state.order = ordVals;
           }
           if (typeof saved.active === "number" && saved.active >= 0 && saved.active <= 3) state.active = Math.floor(saved.active);
+          if (typeof saved.uiOpen === "boolean") state.uiOpen = saved.uiOpen;
           if (Array.isArray(saved.channels)) savedChannels = saved.channels;
           if (Array.isArray(saved.chats)) savedChats = saved.chats;
           if (Array.isArray(saved.danmakus)) savedDanmakus = saved.danmakus;
@@ -628,7 +645,8 @@
               dmOpacity: state.dmOpacity,
               chats: wins.map(function (w) { return !!w.chat; }),
               danmakus: wins.map(function (w) { return !!w.danmaku; }),
-              order: state.order.slice()
+              order: state.order.slice(),
+              uiOpen: state.uiOpen
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           } catch (e) {}
@@ -1182,6 +1200,23 @@
         });
 
         /* ---------------- toolbar controls ---------------- */
+        /* 設定パネルの開閉：通常時はツールバー1行目（窓の数・ハイパー
+           シアター・弾幕・設定ボタン・バージョン）だけの細いバーにし、
+           配信画面を画面上部から大きく表示する。拡張機能・お気に入り・
+           弾幕の細かい設定は「設定」ボタンで開いたときだけ出す。
+           開閉状態は保存され、次回もそのまま復元される */
+        var toolbarPanel = document.getElementById("toolbarPanel");
+        var uiToggle = document.getElementById("uiToggle");
+        function applyUiOpen() {
+          toolbarPanel.hidden = !state.uiOpen;
+          uiToggle.setAttribute("aria-expanded", String(state.uiOpen));
+        }
+        uiToggle.addEventListener("click", function () {
+          state.uiOpen = !state.uiOpen;
+          applyUiOpen();
+          saveState();
+        });
+
         var countSeg = document.getElementById("countSeg");
         var theaterCountSeg = document.getElementById("theaterCountSeg");
         function syncCountSegs() {
@@ -2226,6 +2261,7 @@
         /* 保存があれば復元する：窓の数（上の state.count に読込済み）・
            各窓の配信者・チャット開閉・弾幕 ON/OFF・弾幕の速さ。
            保存がなければ従来どおり窓1つ・配信未設定・お気に入り空で始まる。 */
+        applyUiOpen();
         document.getElementById("dmSpeed").value = state.dmSpeed;
         dmColorEl.value = state.dmColor;
         dmOpacityEl.value = String(Math.round(state.dmOpacity * 100));
