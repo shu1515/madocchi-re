@@ -4,14 +4,28 @@
            ときも同じキーで効く。保存できない環境（プライベートモード等）では
            例外を握りつぶして通常動作を続ける。 */
         var STORAGE_KEY = "madocchi-multiviewer:v1";
+        /* 永続データの読み書きはこの storage 経由に集約する。
+           キーと保存形式は従来どおり（"madocchi-multiviewer:v1" の JSON）で、
+           既存ユーザーの保存データはそのまま読み込める。形式を変えるときは
+           キーのバージョンを上げて移行処理を書くこと。 */
+        var storage = {
+          load: function () {
+            try {
+              var raw = localStorage.getItem(STORAGE_KEY);
+              if (!raw) return null;
+              var data = JSON.parse(raw);
+              return (data && typeof data === "object") ? data : null;
+            } catch (e) { return null; }
+          },
+          save: function (data) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {}
+          }
+        };
         var restoring = true; /* 初期復元が終わるまで保存しない（復元前の空状態で上書きしないため） */
         function loadSaved() {
-          try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return null;
-            var data = JSON.parse(raw);
-            return (data && typeof data === "object") ? data : null;
-          } catch (e) { return null; }
+          return storage.load();
         }
         var saved = loadSaved();
         var savedChannels = null, savedChats = null, savedDanmakus = null;
@@ -73,7 +87,7 @@
               order: state.order.slice(),
               uiOpen: state.uiOpen
             };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            storage.save(data);
           } catch (e) {}
         }
 
