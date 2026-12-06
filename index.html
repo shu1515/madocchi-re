@@ -335,11 +335,7 @@
       .note-details[open ] summary::before { transform: rotate(45deg); }
       .note-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
       .note-details .note { display: block; padding: 2px 0 4px; }
-      #sinkStatus { font-weight: 600; }
-      #sinkStatus.ok { color: var(--ok); }
-      #sinkStatus.warn { color: var(--warn); }
-      #sinkStatus.bad { color: var(--live); }
-      #sinkSel:disabled, button:disabled { opacity: .55; cursor: not-allowed; }
+      button:disabled { opacity: .55; cursor: not-allowed; }
       #extStatus { font-weight: 600; }
       #extStatus.ok { color: var(--ok); }
       #extStatus.warn { color: var(--warn); }
@@ -426,26 +422,14 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h11M4 16h14"/></svg>
           弾幕
         </button>
-        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v21</span>
-        <span class="spacer"></span>
-        <label class="tlabel" for="sinkSel">音声出力先</label>
-        <select id="sinkSel"><option value="">既定のデバイス</option></select>
-        <button type="button" id="sinkRefresh">デバイス取得</button>
-        <button type="button" id="sinkPick">選んで適用</button>
-        <button type="button" id="sinkTest">テスト音</button>
-        <button type="button" id="sinkReload" title="切り替えが音に反映されないとき、全窓のプレイヤーを読み直します">窓を再読込</button>
-      </div>
-      <div class="trow">
-        <span id="sinkStatus" role="status" aria-live="polite">出力先を確認中…</span>
-        <details class="note-details">
-          <summary>音声出力の仕組みと注意点</summary>
-          <span class="note">まず「テスト音」で確認してください。テスト音はこのページ自身の音（Web Audio）で、Chrome / Edge ではここで選んだデバイスから鳴ります。配信（Twitch埋め込み）の音は別ドキュメントの音で、ブラウザがページの既定出力先を埋め込み側へ渡す場合にだけ一緒に切り替わります。切り替えに成功すると開いている窓のプレイヤーは自動で読み直されます（読み直した窓はミュートで始まるので、プレイヤー側でミュートを解除してください）。テスト音すら切り替わらない場合は、このブラウザ・環境ではページ内からの出力先指定自体が効いていません。</span>
-        </details>
+        <span class="version" id="appVersion" title="ビルドのバージョン（変更が反映されたか確認するための目印）">v22</span>
       </div>
       <div class="trow sep">
         <span class="tlabel">拡張機能</span>
+        <label class="tlabel" for="sinkSel">音声出力先</label>
+        <select id="sinkSel"><option value="">既定のデバイス</option></select>
         <button type="button" id="extPing">連携を確認</button>
-        <button type="button" id="extStart" aria-pressed="false" title="拡張機能がこのタブの音声をまるごと捕まえ、上の「音声出力先」で選んだデバイスで再生し直します">拡張でこのタブの音を切り替える</button>
+        <button type="button" id="extStart" aria-pressed="false" title="拡張機能がこのタブの音声をまるごと捕まえ、「音声出力先」で選んだデバイスで再生し直します">拡張でこのタブの音を切り替える</button>
         <button type="button" id="extStop" disabled>拡張の音声を停止</button>
         <span id="extStatus" role="status" aria-live="polite">拡張機能を確認中…</span>
       </div>
@@ -460,7 +444,7 @@
             <li>下の「拡張機能一式（ZIP）をダウンロード」からZIPを取り、展開する（ZIPが使えない場合は、ファイル一覧のボタンから全ファイルを同じフォルダに保存する）。</li>
             <li>Chromeで <b>chrome://extensions</b> を開き、右上の「デベロッパーモード」をONにする。</li>
             <li>「パッケージ化されていない拡張機能を読み込む」を押し、展開したフォルダを選ぶ。</li>
-            <li>このページを再読み込みし、「連携を確認」で接続できたら、「拡張でこのタブの音を切り替える」を押す。出力先は上の「音声出力先」で選んだデバイスが使われ、再生中に変えると拡張側へも適用される。</li>
+            <li>このページを再読み込みし、「連携を確認」で接続できたら、「拡張でこのタブの音を切り替える」を押す。出力先は「音声出力先」で選んだデバイスが使われ、再生中に変えると拡張側へも適用される。</li>
             <li>止めるときは「拡張の音声を停止」。元のタブのミュートも解除される。</li>
             <li>以前の版（v1.3.0 以前）を入れている場合は、上のZIPを取り直し、chrome://extensions で古い拡張機能を一度削除してから新しいフォルダを読み込み直してください（ファイルの差し替えだけでは更新されません）。v1.4.0 では、ポップアップでデバイス許可が「Permission dismissed」になって取れない不具合を直しています（理由と新しい取り方は最後の項目）。v1.3.0 では、開始時に「Cannot capture a tab with an active stream.」と出て開始できず、ページを再読み込みしても直らない不具合を直しています（前回のキャプチャが拡張側に残ったまま開始し直すと失敗していたため、開始前に前回のキャプチャを解放してから取り直すようにしました）。</li>
             <li>それでも同じエラーが出る場合は、ツールバーの拡張機能アイコンをクリックしてポップアップを開き、そこの「開始」を押してください（ポップアップを開く操作が、そのタブでの拡張機能の呼び出しになります）。chrome:// などのブラウザ内蔵ページはキャプチャできないので、ビューアのタブで実行してください。</li>
@@ -522,7 +506,6 @@
     </div>
     <button type="button" id="theaterExit">シアターを終了</button>
     <div id="swapHint" role="status" aria-live="polite"></div>
-    <audio id="testAudio" preload="auto" style="display:none"></audio>
 
     <script>
       (function () {
@@ -1365,169 +1348,29 @@
           if (used) { e.preventDefault(); peekUI(); applyLayout(); saveState(); }
         });
 
-        /* ---------------- audio output device (page-wide) ----------------
-           試みる経路は3つで、成否は隠さずステータスに表示する。
-           1) AudioContext.setSinkId（Web Audio）：ページ自身の音（テスト音）
-              の出力先。Chrome / Edge で最も確実に効く経路。
-           2) HTMLMediaElement.setSinkId：メディア要素単体の出力先。
-           3) MediaDevices.setDefaultSinkId：ページ全体の既定出力先。
-              Twitch 埋め込みは別ドキュメント（クロスオリジン iframe）で
-              音を出しているため、この既定が埋め込み側へ渡るかどうかは
-              ブラウザ次第で、渡らなければ配信の音は切り替わらない。
-              渡る環境でも、埋め込みは読み込まれた時点の出力先で鳴り続ける
-              ため、切り替え成功時は全窓のプレイヤーを読み直す。
-           どの経路も効かない環境では、ページ側のコードでは切り替えられず、
-           OS の「アプリごとの出力先」でブラウザごとに割り当てるしかない。 */
+        /* ---------------- audio output device (拡張機能用) ----------------
+           ページ単体での音声出力先切り替えは廃止した。配信（Twitch埋め込み）は
+           別ドメインのドキュメントで音を出しており、ブラウザにはページ側から
+           その音を別の出力デバイスへ回す手段がない（ページ全体の既定を変える
+           API は標準搭載されておらず、埋め込みへ渡るかもブラウザ次第）。
+           そのため右上のボタン群（デバイス取得／選んで適用／テスト音／
+           窓を再読込）は、押しても配信の音が切り替わらない「動作しない
+           ボタン」になっていたので削除した。
+           出力先の切り替えは拡張機能「まどっち音声ブリッジ」が担当する。
+           ここのセレクトは拡張へ渡す出力先の選択にだけ使う。deviceId は
+           オリジンごとに値が違うため、拡張側で対応デバイスを探せるよう
+           ラベルと列挙順（pageOuts）も一緒に持つ。 */
         var sinkSel = document.getElementById("sinkSel");
-        var testAudio = document.getElementById("testAudio");
-        var sinkStatus = document.getElementById("sinkStatus");
-        var pageSinkSupported = !!(navigator.mediaDevices && typeof navigator.mediaDevices.setDefaultSinkId === "function");
-        var elemSinkSupported = typeof testAudio.setSinkId === "function";
-        var pageOuts = []; /* ページ側で列挙した出力デバイス（"default" を除く列挙順）。拡張側との対応付け（ラベル／順番）に使う */
+        var pageOuts = []; /* 列挙した出力デバイス（"default" を除く列挙順）。拡張側との対応付け（ラベル／順番）に使う */
 
-        /* テスト音は Web Audio で鳴らす。AudioContext.setSinkId は
-           メディア要素の setSinkId より確実にデバイスへ届くため、
-           「ページ側の切り替え自体が効いているか」の切り分けに使う。 */
-        var audioCtx = null;
-        function ensureCtx() {
-          if (audioCtx) return audioCtx;
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return null;
-          try { audioCtx = new AC(); } catch (e) { return null; }
-          return audioCtx;
-        }
-        function beepViaCtx(ctx) {
-          if (ctx.state === "suspended") ctx.resume();
-          var t0 = ctx.currentTime + 0.03;
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = 880;
-          gain.gain.setValueAtTime(0.0001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(t0);
-          osc.stop(t0 + 0.55);
-        }
-
-        function setSinkStatus(text, kind) {
-          sinkStatus.textContent = text;
-          sinkStatus.className = kind || "";
-        }
         function selectedSinkLabel() {
           var o = sinkSel.options[sinkSel.selectedIndex];
           return o ? o.textContent : "既定のデバイス";
         }
-        function sinkErrorText(err) {
-          if (!err) return "";
-          if (err.name === "NotAllowedError" || err.name === "SecurityError") {
-            return "ブラウザに許可されませんでした。アドレスバーのサイト設定で「音声出力デバイス」の許可を確認してください。";
-          }
-          if (err.name === "NotFoundError") return "そのデバイスが見つかりませんでした。「デバイス取得」で一覧を取り直してください。";
-          if (err.name === "AbortError") return "選択がキャンセルされました。";
-          return err.message || err.name || "";
-        }
-        /* 開いている全窓のプレイヤー iframe を作り直し、現在の既定出力先で
-           音声を開始させる。作り直した窓の数を返す。 */
-        function reloadPlayers() {
-          var n = 0;
-          wins.forEach(function (w) {
-            if (!w.channel || !winVisible(w)) return;
-            var old = w.refs.playerWrap.querySelector("iframe.player");
-            if (!old) return;
-            old.remove();
-            w.rendered = false;
-            renderWindow(w);
-            n++;
-          });
-          return n;
-        }
-        /* ブラウザが iframe 要素自体の setSinkId に対応している場合は、
-           埋め込みプレイヤーの音声にも直接 sinkId を適用する
-           （未対応のブラウザでは何もしない）。 */
-        function applySinkToFrames() {
-          wins.forEach(function (w) {
-            var f = w.refs.playerWrap.querySelector("iframe.player");
-            if (f && typeof f.setSinkId === "function") {
-              f.setSinkId(state.sinkId).catch(function () {});
-            }
-          });
-        }
-        /* 3経路すべてに適用を試み、経路ごとの成否（results）を返す。
-           results.page / .elem / .ctx は null=未対応、true=成功、それ以外=失敗したエラー。 */
-        function applySink(reloadAfter) {
-          var md = navigator.mediaDevices;
-          var results = { page: null, elem: null, ctx: null };
-          var jobs = [];
-          function track(key, promise) {
-            jobs.push(Promise.resolve(promise).then(
-              function () { results[key] = true; },
-              function (e) { results[key] = e || new Error("unknown"); }
-            ));
-          }
-          if (elemSinkSupported) track("elem", testAudio.setSinkId(state.sinkId));
-          if (pageSinkSupported) {
-            /* 既定（sinkId が空）のときも必ず呼ぶ：setDefaultSinkId("") で
-               ページ全体の既定出力先がリセットされ、前に選んだデバイスが
-               残ったままにならない。 */
-            track("page", md.setDefaultSinkId(state.sinkId));
-          }
-          var ctx = ensureCtx();
-          if (ctx && typeof ctx.setSinkId === "function") track("ctx", ctx.setSinkId(state.sinkId));
-
-          return Promise.all(jobs).then(function () {
-            function failed(v) { return v !== null && v !== true; }
-            var testOk = results.ctx === true || results.elem === true;
-            if (!pageSinkSupported && !elemSinkSupported && results.ctx === null) {
-              setSinkStatus("このブラウザは出力先の切り替えに未対応です。Chrome / Edge で開くか、OS の設定でブラウザごとに出力先を割り当ててください。", "bad");
-              return results;
-            }
-            if (failed(results.page)) {
-              setSinkStatus("ページ全体の出力先切り替えに失敗しました：" + sinkErrorText(results.page) + (testOk ? "（テスト音の経路は成功しています）" : ""), "bad");
-              return results;
-            }
-            if (!pageSinkSupported) {
-              if (testOk) {
-                setSinkStatus("テスト音は「" + selectedSinkLabel() + "」に切り替わりますが、このブラウザではページ全体の切り替えができないため配信の音は切り替わりません。配信も切り替えるには Chrome / Edge が必要です。", "warn");
-              } else if (failed(results.ctx) || failed(results.elem)) {
-                setSinkStatus("出力先の指定に失敗しました：" + sinkErrorText(failed(results.ctx) ? results.ctx : results.elem), "bad");
-              } else {
-                setSinkStatus("このブラウザは出力先の切り替えに未対応です。Chrome / Edge で開くか、OS の設定でブラウザごとに出力先を割り当ててください。", "bad");
-              }
-              return results;
-            }
-            /* ページ全体の既定は切り替わった。埋め込み側にも直接適用を試み、
-               再生中のプレイヤーは新しい出力先で開始し直すために読み直す。
-               ただし埋め込みが既定を受け取るかはブラウザ次第（注記参照）。 */
-            applySinkToFrames();
-            var reloaded = 0;
-            if (reloadAfter) {
-              reloaded = reloadPlayers();
-              if (reloaded) applySinkToFrames();
-            }
-            var reloadNote = reloaded
-              ? "開いている窓のプレイヤーを読み直しました（読み直した窓はミュートで始まるので、プレイヤーでミュートを解除してください）。"
-              : "";
-            if (!state.sinkId) {
-              setSinkStatus("既定のデバイスに戻しました。" + reloadNote, "ok");
-            } else {
-              setSinkStatus("出力先を「" + selectedSinkLabel() + "」に切り替えました。" + reloadNote + "配信の音が切り替わらない場合は、埋め込み側へ既定が渡っていない環境です。まず「テスト音」でページ側の切り替えが効くか確認してください。", "ok");
-            }
-            return results;
-          });
-        }
-        function refreshDevices(withLabels) {
+        function refreshDevices() {
           var md = navigator.mediaDevices;
           if (!md || !md.enumerateDevices) return;
-          var prep = Promise.resolve();
-          if (withLabels && md.getUserMedia) {
-            prep = md.getUserMedia({ audio: true }).then(function (s) {
-              s.getTracks().forEach(function (t) { t.stop(); });
-            }).catch(function () {});
-          }
-          prep.then(function () { return md.enumerateDevices(); }).then(function (devs) {
+          md.enumerateDevices().then(function (devs) {
             var outs = devs.filter(function (d) { return d.kind === "audiooutput"; });
             pageOuts = outs.filter(function (d) { return d.deviceId !== "default"; });
             sinkSel.innerHTML = '<option value="">既定のデバイス</option>';
@@ -1535,110 +1378,17 @@
               if (d.deviceId === "default") return;
               var o = document.createElement("option");
               o.value = d.deviceId;
-              o.textContent = d.label || ("出力デバイス " + (i + 1) + "（「デバイス取得」で名前を表示）");
+              o.textContent = d.label || ("出力デバイス " + (i + 1));
               sinkSel.appendChild(o);
             });
             if (state.sinkId) sinkSel.value = state.sinkId;
-            if (withLabels) {
-              var named = outs.filter(function (d) { return d.deviceId !== "default"; }).length;
-              setSinkStatus(named ? ("出力デバイスを " + named + " 件取得しました。一覧から選ぶと出力先の切り替えを試みます。") : "出力デバイスが見つかりませんでした。ヘッドホンやスピーカーを接続してから取り直してください。", named ? "" : "warn");
-            }
-          }).catch(function () {
-            if (withLabels) setSinkStatus("デバイス一覧を取得できませんでした。", "bad");
-          });
-        }
-        function updateSinkSupportUI() {
-          if (pageSinkSupported) {
-            setSinkStatus("対応ブラウザです。一覧から選んで切り替え、「テスト音」で実際に鳴るデバイスを確認してください。", "ok");
-          } else if (elemSinkSupported) {
-            setSinkStatus("このブラウザはスペース全体の切り替えに未対応です（テスト音のみ切り替わります）。Chrome / Edge で開くと配信の音ごと切り替わります。", "warn");
-          } else {
-            setSinkStatus("このブラウザは出力先の切り替えに未対応です。Chrome / Edge で開くか、OS の設定でブラウザごとに出力先を割り当ててください。", "bad");
-          }
+          }).catch(function () {});
         }
         sinkSel.addEventListener("change", function () {
           state.sinkId = sinkSel.value;
-          applySink(true);
-        });
-        document.getElementById("sinkRefresh").addEventListener("click", function () { refreshDevices(true); });
-        document.getElementById("sinkPick").addEventListener("click", function () {
-          var md = navigator.mediaDevices;
-          if (md && typeof md.selectAudioOutput === "function") {
-            md.selectAudioOutput().then(function (d) {
-              if (!d || !d.deviceId || d.deviceId === "default") {
-                setSinkStatus("既定のデバイスが選ばれました。", "");
-                state.sinkId = "";
-                sinkSel.value = "";
-                applySink(true);
-                return;
-              }
-              var found = false;
-              for (var i = 0; i < sinkSel.options.length; i++) {
-                if (sinkSel.options[i].value === d.deviceId) { found = true; break; }
-              }
-              if (!found) {
-                var o = document.createElement("option");
-                o.value = d.deviceId;
-                o.textContent = d.label || "選択したデバイス";
-                sinkSel.appendChild(o);
-              }
-              state.sinkId = d.deviceId;
-              sinkSel.value = d.deviceId;
-              applySink(true);
-            }).catch(function (e) {
-              if (e && e.name === "AbortError") return;
-              setSinkStatus("デバイスを選べませんでした：" + sinkErrorText(e), "bad");
-            });
-          } else {
-            refreshDevices(true);
-            setSinkStatus("このブラウザにはデバイス選択ダイアログがないため、一覧から選んでください。", "");
-          }
-        });
-        document.getElementById("sinkReload").addEventListener("click", function () {
-          var n = reloadPlayers();
-          if (n) applySinkToFrames();
-          setSinkStatus("全窓のプレイヤーを読み直しました。現在の出力先設定（" + selectedSinkLabel() + "）で再生し直されます（読み直した窓はミュートで始まるので解除してください）。", pageSinkSupported ? "ok" : "");
-        });
-        document.getElementById("sinkTest").addEventListener("click", function () {
-          applySink(false).then(function (results) {
-            var ctx = ensureCtx();
-            if (ctx) {
-              beepViaCtx(ctx);
-              if (results && results.ctx === true) {
-                setSinkStatus("テスト音を「" + selectedSinkLabel() + "」で鳴らしました（Web Audio 経由）。選んだデバイスから聞こえていれば、ページ側の切り替え自体は効いています。それでも配信だけ切り替わらない場合は、埋め込み側へ既定が渡っていないのが原因です。", "ok");
-              } else if (results && results.ctx !== null && results.ctx !== true) {
-                setSinkStatus("テスト音の出力先指定に失敗しました：" + sinkErrorText(results.ctx), "bad");
-              } else {
-                setSinkStatus("テスト音を鳴らしました。このブラウザは Web Audio の出力先指定に未対応のため、既定のデバイスから出ています。", "warn");
-              }
-              return;
-            }
-            if (!testAudio.src) testAudio.src = makeBeepURL();
-            testAudio.currentTime = 0;
-            testAudio.play().catch(function () {});
-            setSinkStatus("テスト音を「" + selectedSinkLabel() + "」で鳴らしました。", "");
-          });
         });
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
-          navigator.mediaDevices.addEventListener("devicechange", function () { refreshDevices(false); });
-        }
-        function makeBeepURL() {
-          var sr = 44100, dur = 0.45, n = Math.floor(sr * dur);
-          var buf = new Int16Array(n);
-          for (var i = 0; i < n; i++) {
-            var t = i / sr;
-            var env = Math.min(1, i / 800) * Math.max(0, 1 - i / n);
-            buf[i] = Math.floor(Math.sin(2 * Math.PI * 880 * t) * 0.35 * env * 32767);
-          }
-          var bytes = new Uint8Array(44 + n * 2);
-          var dv = new DataView(bytes.buffer);
-          function wstr(off, s) { for (var i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }
-          wstr(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); wstr(8, "WAVE"); wstr(12, "fmt ");
-          dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-          dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
-          wstr(36, "data"); dv.setUint32(40, n * 2, true);
-          for (var j = 0; j < n; j++) dv.setInt16(44 + j * 2, buf[j], true);
-          return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+          navigator.mediaDevices.addEventListener("devicechange", function () { refreshDevices(); });
         }
 
         /* ---------------- Chrome extension bridge ----------------
@@ -2280,7 +2030,7 @@
         }
         function updateExtUI() {
           extStartBtn.setAttribute("aria-pressed", String(extCapturing));
-          extStartBtn.textContent = extCapturing ? "拡張で再生中（出力先は上の選択）" : "拡張でこのタブの音を切り替える";
+          extStartBtn.textContent = extCapturing ? "拡張で再生中（出力先は「音声出力先」で変更）" : "拡張でこのタブの音を切り替える";
           extStopBtn.disabled = !extCapturing;
         }
         /* 拡張へ渡す出力先一式。deviceId はオリジンごとに値が違うため、
@@ -2324,7 +2074,7 @@
           } else if (d.type === "MADOCCHI_EXT_STATE" && d.state) {
             extCapturing = !!d.state.capturing;
             updateExtUI();
-            if (extCapturing) setExtStatus("拡張機能がこのタブの音声を再生中です。出力先は上の「音声出力先」で変更できます。", "ok");
+            if (extCapturing) setExtStatus("拡張機能がこのタブの音声を再生中です。出力先は「音声出力先」で変更できます。", "ok");
             else setExtStatus("拡張機能と連携中（待機中）。", "ok");
           }
         });
@@ -2498,8 +2248,7 @@
         restoring = false;
         saveState(); /* 復元した内容を正規化して保存し直す */
         updateDmAllBtn();
-        updateSinkSupportUI();
-        refreshDevices(false);
+        refreshDevices();
       })();
     </script>
   </body>
